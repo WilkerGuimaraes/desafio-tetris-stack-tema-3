@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 // Estrutura que representa uma peça do Tetris
@@ -45,6 +46,8 @@ struct Peca pop(struct Pilha *pilha);
 void exibirEstado(struct Fila *fila, struct Pilha *pilha);
 void exibirMenu();
 void preencherFila(struct Fila *fila);
+void trocarPecaFrente(struct Fila *fila, struct Pilha *pilha);
+void trocarMultipla(struct Fila *fila, struct Pilha *pilha);
 
 int main() {
     struct Fila filaPecas;
@@ -56,8 +59,8 @@ int main() {
     inicializarFila(&filaPecas);
     inicializarPilha(&pilhaReserva);
     
-    printf("=== TETRIS STACK - SISTEMA AVANCADO ===\n");
-    printf("Fila de Pecas Futuras + Pilha de Reserva\n\n");
+    printf("=== TETRIS STACK - SISTEMA ESTRATEGICO AVANCADO ===\n");
+    printf("Fila de Pecas Futuras + Pilha de Reserva + Trocas\n\n");
     
     // Preenche a fila inicial com peças
     preencherFila(&filaPecas);
@@ -121,8 +124,18 @@ int main() {
                 }
                 break;
                 
+            case 4:
+                // Trocar peça da frente da fila com topo da pilha
+                trocarPecaFrente(&filaPecas, &pilhaReserva);
+                break;
+                
+            case 5:
+                // Troca múltipla entre 3 primeiras da fila e 3 da pilha
+                trocarMultipla(&filaPecas, &pilhaReserva);
+                break;
+                
             default:
-                printf("\n❌ Opção inválida! Tente 0, 1, 2 ou 3.\n");
+                printf("\n❌ Opção inválida! Tente 0-5.\n");
         }
         
     } while(opcao != 0);
@@ -132,7 +145,6 @@ int main() {
 
 /**
  * Inicializa a fila com valores padrão
- * @param fila: ponteiro para a fila a ser inicializada
  */
 void inicializarFila(struct Fila *fila) {
     fila->frente = 0;
@@ -142,7 +154,6 @@ void inicializarFila(struct Fila *fila) {
 
 /**
  * Inicializa a pilha com valores padrão
- * @param pilha: ponteiro para a pilha a ser inicializada
  */
 void inicializarPilha(struct Pilha *pilha) {
     pilha->topo = -1;
@@ -151,7 +162,6 @@ void inicializarPilha(struct Pilha *pilha) {
 
 /**
  * Gera uma peça aleatória com tipo e ID único
- * @return: estrutura Peca com tipo aleatório e ID único
  */
 struct Peca gerarPeca() {
     struct Peca novaPeca;
@@ -172,7 +182,6 @@ struct Peca gerarPeca() {
 
 /**
  * Preenche a fila com peças iniciais
- * @param fila: ponteiro para a fila a ser preenchida
  */
 void preencherFila(struct Fila *fila) {
     while (!filaCheia(fila)) {
@@ -182,8 +191,6 @@ void preencherFila(struct Fila *fila) {
 
 /**
  * Verifica se a fila está vazia
- * @param fila: ponteiro para a fila
- * @return: 1 se vazia, 0 caso contrário
  */
 int filaVazia(struct Fila *fila) {
     return fila->tamanho == 0;
@@ -191,8 +198,6 @@ int filaVazia(struct Fila *fila) {
 
 /**
  * Verifica se a fila está cheia
- * @param fila: ponteiro para a fila
- * @return: 1 se cheia, 0 caso contrário
  */
 int filaCheia(struct Fila *fila) {
     return fila->tamanho == TAMANHO_FILA;
@@ -200,8 +205,6 @@ int filaCheia(struct Fila *fila) {
 
 /**
  * Verifica se a pilha está vazia
- * @param pilha: ponteiro para a pilha
- * @return: 1 se vazia, 0 caso contrário
  */
 int pilhaVazia(struct Pilha *pilha) {
     return pilha->tamanho == 0;
@@ -209,8 +212,6 @@ int pilhaVazia(struct Pilha *pilha) {
 
 /**
  * Verifica se a pilha está cheia
- * @param pilha: ponteiro para a pilha
- * @return: 1 se cheia, 0 caso contrário
  */
 int pilhaCheia(struct Pilha *pilha) {
     return pilha->tamanho == TAMANHO_PILHA;
@@ -218,8 +219,6 @@ int pilhaCheia(struct Pilha *pilha) {
 
 /**
  * Adiciona uma peça ao final da fila (enqueue)
- * @param fila: ponteiro para a fila
- * @param peca: peça a ser adicionada
  */
 void enqueue(struct Fila *fila, struct Peca peca) {
     if (filaCheia(fila)) {
@@ -227,7 +226,6 @@ void enqueue(struct Fila *fila, struct Peca peca) {
         return;
     }
     
-    // Avança o índice do final (com wrap-around)
     fila->tras = (fila->tras + 1) % TAMANHO_FILA;
     fila->pecas[fila->tras] = peca;
     fila->tamanho++;
@@ -235,8 +233,6 @@ void enqueue(struct Fila *fila, struct Peca peca) {
 
 /**
  * Remove e retorna a peça da frente da fila (dequeue)
- * @param fila: ponteiro para a fila
- * @return: peça removida da frente
  */
 struct Peca dequeue(struct Fila *fila) {
     if (filaVazia(fila)) {
@@ -246,8 +242,6 @@ struct Peca dequeue(struct Fila *fila) {
     }
     
     struct Peca pecaRemovida = fila->pecas[fila->frente];
-    
-    // Avança o índice da frente (com wrap-around)
     fila->frente = (fila->frente + 1) % TAMANHO_FILA;
     fila->tamanho--;
     
@@ -256,8 +250,6 @@ struct Peca dequeue(struct Fila *fila) {
 
 /**
  * Adiciona uma peça ao topo da pilha (push)
- * @param pilha: ponteiro para a pilha
- * @param peca: peça a ser adicionada
  */
 void push(struct Pilha *pilha, struct Peca peca) {
     if (pilhaCheia(pilha)) {
@@ -272,8 +264,6 @@ void push(struct Pilha *pilha, struct Peca peca) {
 
 /**
  * Remove e retorna a peça do topo da pilha (pop)
- * @param pilha: ponteiro para a pilha
- * @return: peça removida do topo
  */
 struct Peca pop(struct Pilha *pilha) {
     if (pilhaVazia(pilha)) {
@@ -290,9 +280,81 @@ struct Peca pop(struct Pilha *pilha) {
 }
 
 /**
+ * Troca a peça da frente da fila com o topo da pilha
+ */
+void trocarPecaFrente(struct Fila *fila, struct Pilha *pilha) {
+    if (filaVazia(fila) || pilhaVazia(pilha)) {
+        printf("\n❌ Operacao impossivel! Fila ou pilha vazia.\n");
+        return;
+    }
+    
+    printf("\n🔄 TROCA INDIVIDUAL: Frente da fila <-> Topo da pilha\n");
+    
+    // Remove peça da frente da fila
+    struct Peca pecaFila = dequeue(fila);
+    
+    // Remove peça do topo da pilha
+    struct Peca pecaPilha = pop(pilha);
+    
+    // Insere as peças nas estruturas opostas
+    push(pilha, pecaFila);
+    enqueue(fila, pecaPilha);
+    
+    printf("✅ Troca realizada:\n");
+    printf("   Fila recebeu: [%c %d]\n", pecaPilha.tipo, pecaPilha.id);
+    printf("   Pilha recebeu: [%c %d]\n", pecaFila.tipo, pecaFila.id);
+}
+
+/**
+ * Troca múltipla: 3 primeiras da fila com 3 da pilha
+ */
+void trocarMultipla(struct Fila *fila, struct Pilha *pilha) {
+    if (fila->tamanho < 3 || pilha->tamanho < 3) {
+        printf("\n❌ Operacao impossivel! Necessario 3 peças em ambas estruturas.\n");
+        printf("   Fila: %d/3 | Pilha: %d/3\n", fila->tamanho, pilha->tamanho);
+        return;
+    }
+    
+    printf("\n🔄 TROCA MULTIPLA: 3 primeiras da fila <-> 3 da pilha\n");
+    
+    // Arrays temporários para armazenar as peças
+    struct Peca tempFila[3];
+    struct Peca tempPilha[3];
+    
+    // Remove 3 peças da frente da fila
+    for (int i = 0; i < 3; i++) {
+        tempFila[i] = dequeue(fila);
+    }
+    
+    // Remove 3 peças do topo da pilha
+    for (int i = 0; i < 3; i++) {
+        tempPilha[i] = pop(pilha);
+    }
+    
+    // Insere as peças da pilha na fila (na ordem original)
+    for (int i = 0; i < 3; i++) {
+        enqueue(fila, tempPilha[i]);
+    }
+    
+    // Insere as peças da fila na pilha (na ordem inversa para manter LIFO)
+    for (int i = 2; i >= 0; i--) {
+        push(pilha, tempFila[i]);
+    }
+    
+    printf("✅ Troca multipla realizada com sucesso!\n");
+    printf("   Fila recebeu: ");
+    for (int i = 0; i < 3; i++) {
+        printf("[%c %d] ", tempPilha[i].tipo, tempPilha[i].id);
+    }
+    printf("\n   Pilha recebeu: ");
+    for (int i = 0; i < 3; i++) {
+        printf("[%c %d] ", tempFila[i].tipo, tempFila[i].id);
+    }
+    printf("\n");
+}
+
+/**
  * Exibe o estado atual da fila e pilha
- * @param fila: ponteiro para a fila
- * @param pilha: ponteiro para a pilha
  */
 void exibirEstado(struct Fila *fila, struct Pilha *pilha) {
     printf("--- ESTADO ATUAL DO JOGO ---\n");
@@ -330,9 +392,11 @@ void exibirEstado(struct Fila *fila, struct Pilha *pilha) {
  * Exibe o menu de opções disponíveis
  */
 void exibirMenu() {
-    printf("\n--- OPCOES DE ACAO ---\n");
-    printf("1 - Jogar peça (da fila)\n");
-    printf("2 - Reservar peça (fila -> pilha)\n");
-    printf("3 - Usar peça reservada (da pilha)\n");
+    printf("\n--- OPCOES ESTRATEGICAS ---\n");
+    printf("1 - Jogar peça da frente da fila\n");
+    printf("2 - Enviar peça da fila para a pilha de reserva\n");
+    printf("3 - Usar peça da pilha de reserva\n");
+    printf("4 - Trocar peça da frente da fila com o topo da pilha\n");
+    printf("5 - Trocar os 3 primeiros da fila com as 3 peças da pilha\n");
     printf("0 - Sair\n");
 }
